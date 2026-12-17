@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VulnWatch — Team Morning Vulnerability Monitor</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"></path>
+              <path d="M12 8v4"></path>
+              <circle cx="12" cy="15.5" r="0.8" fill="currentColor"></circle>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">VulnWatch</div>
+            <div class="brand-sub">Team Morning Vulnerability Monitor</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="schedule-pill" class="status-pill" title="Daily automated scan schedule">
+          <span class="dot dot-info"></span>
+          <span id="schedule-pill-text">Next Scan: Loading...</span>
+        </div>
+        <button id="email-pill" type="button" class="status-pill status-pill-btn" title="Click to open Schedule & Email Settings">
+          <span id="email-pill-dot" class="dot dot-muted"></span>
+          <span id="email-pill-text">Email Push: Off (Ready)</span>
+        </button>
+        <button id="theme-toggle-btn" type="button" class="btn btn-ghost btn-sm" title="Toggle Light/Dark Theme">
+          Theme
+        </button>
+        <button id="scan-now-btn" type="button" class="btn btn-primary">
+          <span id="scan-now-label">Scan Now</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="scan-progress-banner" class="scan-banner hidden">
+      <div class="scan-banner-row">
+        <div>
+          <strong id="scan-progress-title">Scanning vulnerability sources...</strong>
+          <span id="scan-progress-detail" class="muted"></span>
+        </div>
+        <span id="scan-progress-count" class="badge">0 / 0</span>
+      </div>
+      <div class="progress-track">
+        <div id="scan-progress-bar" class="progress-fill" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Primary Navigation">
+      <button type="button" class="nav-tab active" data-tab="alerts">
+        Morning Alerts <span id="tab-alerts-badge" class="tab-badge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="technologies">
+        Technology Stack <span id="tab-tech-badge" class="tab-badge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="sources">
+        Sources <span id="tab-sources-badge" class="tab-badge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="settings">
+        Schedule &amp; Email
+      </button>
+      <button type="button" class="nav-tab" data-tab="history">
+        Scan History
+      </button>
+    </nav>
+
+    <main class="main-content">
+      <!-- TAB 1: MORNING ALERTS -->
+      <section id="tab-alerts" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">New Unreviewed Warnings</div>
+            <div id="kpi-new" class="kpi-value">0</div>
+            <div class="kpi-sub">Needs morning team triage</div>
+          </div>
+          <div class="kpi-card kpi-danger">
+            <div class="kpi-label">Critical &amp; Exploited</div>
+            <div id="kpi-critical" class="kpi-value">0</div>
+            <div class="kpi-sub">Active Critical or CISA KEV</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Watched Technologies</div>
+            <div id="kpi-techs" class="kpi-value">0</div>
+            <div class="kpi-sub">Enabled in your stack</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Active Sources</div>
+            <div id="kpi-sources" class="kpi-value">0</div>
+            <div id="kpi-last-scan" class="kpi-sub">Last scan: Never</div>
+          </div>
+        </div>
+
+        <div class="panel toolbar-panel">
+          <div class="filter-row">
+            <div class="field-group">
+              <label for="filter-status">Status</label>
+              <select id="filter-status">
+                <option value="active">Active (New + Investigating)</option>
+                <option value="new">New Only</option>
+                <option value="investigating">Investigating</option>
+                <option value="acknowledged">Acknowledged</option>
+                <option value="dismissed">Dismissed</option>
+                <option value="all">All Findings</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="filter-severity">Severity</label>
+              <select id="filter-severity">
+                <option value="all">All Severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="filter-tech">Technology</label>
+              <select id="filter-tech">
+                <option value="all">All Technologies</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="filter-source">Source</label>
+              <select id="filter-source">
+                <option value="all">All Sources</option>
+              </select>
+            </div>
+            <div class="field-group field-grow">
+              <label for="filter-search">Search</label>
+              <input id="filter-search" type="search" placeholder="Filter by CVE, title, vendor, keyword...">
+            </div>
+          </div>
+          <div class="toolbar-actions">
+            <button id="copy-brief-btn" type="button" class="btn btn-secondary btn-sm">Copy Morning Brief</button>
+            <button id="ack-all-btn" type="button" class="btn btn-secondary btn-sm">Acknowledge All New</button>
+          </div>
+        </div>
+
+        <div id="findings-list" class="findings-list"></div>
+      </section>
+
+      <!-- TAB 2: TECHNOLOGY STACK -->
+      <section id="tab-technologies" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Watched Technology Stack</h2>
+            <p class="muted">Every enabled technology is matched across CVE feeds, security advisories, and live internet searches.</p>
+          </div>
+          <button id="open-add-tech-btn" type="button" class="btn btn-primary">+ Add Technology</button>
+        </div>
+
+        <div class="panel bulk-panel">
+          <div class="bulk-header">
+            <div>
+              <h3>Quick Paste Your Remaining Technologies</h3>
+              <p class="muted">Paste software, OSes, frameworks, or vendors (one per line or comma-separated) to add them all at once.</p>
+            </div>
+          </div>
+          <div class="bulk-form">
+            <textarea id="bulk-tech-input" rows="3" placeholder="Example:&#10;Apache Tomcat&#10;Citrix Workspace&#10;VMware ESXi&#10;Oracle Java"></textarea>
+            <div class="bulk-controls">
+              <input id="bulk-tech-category" type="text" value="Software / Service" placeholder="Category (optional)">
+              <button id="bulk-tech-btn" type="button" class="btn btn-secondary">Add All to Watchlist</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="technologies-grid" class="card-grid"></div>
+      </section>
+
+      <!-- TAB 3: SOURCES -->
+      <section id="tab-sources" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Vulnerability &amp; News Sources</h2>
+            <p class="muted">Add RSS/Atom feeds, custom internet search queries, or vendor advisory pages anytime.</p>
+          </div>
+          <button id="open-add-source-btn" type="button" class="btn btn-primary">+ Add New Source</button>
+        </div>
+
+        <div class="panel presets-panel">
+          <div class="presets-title">Quick-Add Suggested Sources for Your Stack</div>
+          <div class="presets-row">
+            <button type="button" class="btn btn-ghost btn-sm preset-source-btn"
+              data-name="Red Hat Product Security Blog &amp; Advisories"
+              data-type="rss"
+              data-url="https://access.redhat.com/blogs/766093/feed"
+              data-match="tech_match"
+              data-desc="Official Red Hat security updates and vulnerability deep-dives.">
+              + Red Hat Security Feed
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm preset-source-btn"
+              data-name="Citrix / NetScaler Security Bulletins Search"
+              data-type="internet_search"
+              data-url="https://news.google.com/rss/search"
+              data-query='("Citrix" OR "NetScaler") ("security bulletin" OR "CVE" OR "vulnerability")'
+              data-match="tech_match"
+              data-desc="Focused internet search for Citrix & NetScaler advisories.">
+              + Citrix / NetScaler Bulletin Search
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm preset-source-btn"
+              data-name="Adobe ColdFusion Security Bulletins"
+              data-type="webpage"
+              data-url="https://helpx.adobe.com/security/products/coldfusion.html"
+              data-match="all_items"
+              data-desc="Monitors Adobe ColdFusion official security bulletin page for new APSB links.">
+              + Adobe ColdFusion Bulletins Page
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm preset-source-btn"
+              data-name="Lucee GitHub Security Advisories"
+              data-type="rss"
+              data-url="https://github.com/lucee/Lucee/security/advisories.atom"
+              data-match="all_items"
+              data-desc="Direct Atom feed of Lucee repository security advisories.">
+              + Lucee Advisories Feed
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm preset-source-btn"
+              data-name="SANS Internet Storm Center Diary"
+              data-type="rss"
+              data-url="https://isc.sans.edu/rssfeed_full.xml"
+              data-match="tech_match"
+              data-desc="Early warning threat diary from SANS ISC handlers.">
+              + SANS ISC Diary
+            </button>
+          </div>
+        </div>
+
+        <div id="sources-list" class="sources-list"></div>
+      </section>
+
+      <!-- TAB 4: SCHEDULE & EMAIL SETTINGS -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Daily Schedule &amp; Email Push Settings</h2>
+            <p class="muted">Automated morning scan configuration and optional team email digest delivery.</p>
+          </div>
+          <button id="save-settings-btn" type="button" class="btn btn-primary">Save Settings</button>
+        </div>
+
+        <div class="settings-grid">
+          <div class="panel">
+            <h3>Morning Scan Schedule</h3>
+            <p class="muted small">Runs automatically in the background while the VulnWatch server is running.</p>
+
+            <label class="toggle-row">
+              <input id="setting-sched-enabled" type="checkbox">
+              <span>Enable automatic daily scan</span>
+            </label>
+
+            <div class="form-row-2">
+              <div class="field-group">
+                <label for="setting-sched-time">Run Time (Local Server Time)</label>
+                <input id="setting-sched-time" type="time" value="08:00">
+              </div>
+              <div class="field-group">
+                <label for="setting-lookback">Lookback Window (Days)</label>
+                <input id="setting-lookback" type="number" min="1" max="90" value="7">
+              </div>
+            </div>
+
+            <label class="toggle-row">
+              <input id="setting-sched-weekdays" type="checkbox">
+              <span>Weekdays only (Monday – Friday)</span>
+            </label>
+
+            <label class="toggle-row">
+              <input id="setting-include-kev" type="checkbox">
+              <span>Alert on ALL new CISA Known Exploited Vulnerabilities (even if not in tech stack)</span>
+            </label>
+
+            <div class="field-group">
+              <label for="setting-nvd-key">NIST NVD API Key (Optional — increases rate limits)</label>
+              <input id="setting-nvd-key" type="password" placeholder="Leave blank to keep existing or use public tier">
+              <small id="nvd-key-hint" class="muted"></small>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title-row">
+              <h3>Morning Email Push</h3>
+              <span id="email-config-badge" class="badge">Disabled (Built &amp; Ready)</span>
+            </div>
+            <div class="callout callout-info">
+              Email push is built in and ready, and stays <strong>OFF</strong> until you toggle it on below. You can preview the exact morning email or send a test email anytime.
+            </div>
+
+            <label class="toggle-row">
+              <input id="setting-email-enabled" type="checkbox">
+              <span><strong>Enable Morning Email Push</strong> (send digest after 8:00 AM scan)</span>
+            </label>
+
+            <div class="form-row-2">
+              <div class="field-group">
+                <label for="setting-smtp-host">SMTP Host</label>
+                <input id="setting-smtp-host" type="text" placeholder="smtp.office365.com or mail.company.local">
+              </div>
+              <div class="field-group">
+                <label for="setting-smtp-port">SMTP Port</label>
+                <input id="setting-smtp-port" type="number" min="1" max="65535" value="587">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field-group">
+                <label for="setting-smtp-security">Connection Security</label>
+                <select id="setting-smtp-security">
+                  <option value="starttls">STARTTLS (Port 587)</option>
+                  <option value="tls">SSL / TLS (Port 465)</option>
+                  <option value="none">None / Internal Relay (Port 25)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="setting-email-min-sev">Minimum Severity to Email</label>
+                <select id="setting-email-min-sev">
+                  <option value="CRITICAL">Critical Only</option>
+                  <option value="HIGH">High &amp; Critical</option>
+                  <option value="MEDIUM">Medium, High &amp; Critical</option>
+                  <option value="LOW">All Findings (Low+)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field-group">
+                <label for="setting-smtp-user">SMTP Username (optional for internal relay)</label>
+                <input id="setting-smtp-user" type="text" placeholder="alerts@company.com">
+              </div>
+              <div class="field-group">
+                <label for="setting-smtp-pass">SMTP Password (or set SMTP_PASSWORD env var)</label>
+                <input id="setting-smtp-pass" type="password" placeholder="Leave blank to keep existing">
+                <small id="smtp-pass-hint" class="muted"></small>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field-group">
+                <label for="setting-from-name">From Name</label>
+                <input id="setting-from-name" type="text" value="VulnWatch Alerts">
+              </div>
+              <div class="field-group">
+                <label for="setting-from-email">From Email</label>
+                <input id="setting-from-email" type="email" placeholder="vulnwatch@company.com">
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-recipients">Team Recipients (comma or newline separated)</label>
+              <textarea id="setting-recipients" rows="2" placeholder="secops@company.com, sysadmin@company.com"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-dashboard-url">Dashboard Link Inside Email</label>
+              <input id="setting-dashboard-url" type="url" placeholder="http://localhost:3456">
+            </div>
+
+            <label class="toggle-row">
+              <input id="setting-email-empty" type="checkbox">
+              <span>Send "All Clear" email even when no new vulnerabilities were found</span>
+            </label>
+
+            <div class="email-actions">
+              <button id="preview-email-btn" type="button" class="btn btn-secondary">Preview Morning Email</button>
+              <button id="test-email-btn" type="button" class="btn btn-ghost">Send Test Email</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SCAN HISTORY -->
+      <section id="tab-history" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Scan History</h2>
+            <p class="muted">Recent automated and manual vulnerability sweeps across all enabled sources.</p>
+          </div>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD/EDIT TECHNOLOGY -->
+  <div id="tech-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tech-modal-title">
+    <div class="modal-backdrop" data-close-modal="tech-modal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="tech-modal-title">Add Technology</h3>
+        <button type="button" class="icon-btn" data-close-modal="tech-modal">&times;</button>
+      </div>
+      <form id="tech-form" class="modal-body">
+        <input type="hidden" id="tech-edit-id">
+        <div class="form-row-2">
+          <div class="field-group">
+            <label for="tech-name">Technology / Product Name *</label>
+            <input id="tech-name" type="text" required placeholder="e.g. Citrix NetScaler">
+          </div>
+          <div class="field-group">
+            <label for="tech-category">Category</label>
+            <input id="tech-category" type="text" placeholder="e.g. Network / Security">
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="tech-keywords">Matching Keywords (comma-separated)</label>
+          <input id="tech-keywords" type="text" placeholder="e.g. netscaler, citrix adc, citrix gateway">
+          <small class="muted">Used to match advisories, CVEs, and news articles.</small>
+        </div>
+        <div class="field-group">
+          <label for="tech-query">Custom Internet Search Query (optional)</label>
+          <input id="tech-query" type="text" placeholder='Auto-generated if left blank, e.g. "NetScaler" (CVE OR vulnerability)'>
+        </div>
+        <div class="field-group">
+          <label for="tech-notes">Team Notes (optional)</label>
+          <input id="tech-notes" type="text" placeholder="e.g. Production gateway cluster">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="tech-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Technology</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD/EDIT SOURCE -->
+  <div id="source-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="source-modal-title">
+    <div class="modal-backdrop" data-close-modal="source-modal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="source-modal-title">Add Vulnerability Source</h3>
+        <button type="button" class="icon-btn" data-close-modal="source-modal">&times;</button>
+      </div>
+      <form id="source-form" class="modal-body">
+        <input type="hidden" id="source-edit-id">
+        <div class="form-row-2">
+          <div class="field-group">
+            <label for="source-name">Source Name *</label>
+            <input id="source-name" type="text" required placeholder="e.g. Vendor Security RSS">
+          </div>
+          <div class="field-group">
+            <label for="source-type">Source Type *</label>
+            <select id="source-type">
+              <option value="rss">RSS / Atom Advisory Feed</option>
+              <option value="internet_search">Internet News Search Query</option>
+              <option value="webpage">Vendor Advisory Web Page (HTML)</option>
+              <option value="cisa_kev">CISA KEV JSON Feed</option>
+              <option value="nvd_api">NIST NVD API v2</option>
+            </select>
+          </div>
+        </div>
+        <div id="source-url-group" class="field-group">
+          <label for="source-url">Feed or Advisory Page URL *</label>
+          <input id="source-url" type="url" placeholder="https://example.com/security/feed.xml">
+        </div>
+        <div id="source-query-group" class="field-group hidden">
+          <label for="source-query">Internet Search Query</label>
+          <input id="source-query" type="text" placeholder='e.g. ("OnBase" OR "Hyland") (vulnerability OR CVE)'>
+          <small class="muted">Leave blank on the built-in Internet Search source to search every enabled technology automatically.</small>
+        </div>
+        <div class="field-group">
+          <label for="source-match-mode">Filtering Behavior</label>
+          <select id="source-match-mode">
+            <option value="tech_match">Only alert when item matches my Technology Stack</option>
+            <option value="all_items">Alert on ALL security items from this source (e.g. dedicated vendor feed)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="source-description">Description (optional)</label>
+          <input id="source-description" type="text" placeholder="Short note about what this source covers">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="source-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Source</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GENERIC PREVIEW / TEST OUTPUT -->
+  <div id="preview-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+    <div class="modal-backdrop" data-close-modal="preview-modal"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="preview-modal-title">Preview</h3>
+        <button type="button" class="icon-btn" data-close-modal="preview-modal">&times;</button>
+      </div>
+      <div id="preview-modal-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="preview-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

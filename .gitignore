@@ -1,0 +1,14 @@
+# Runtime database (may contain SMTP credentials, API keys, and local scan history)
+data/
+
+# Environment variables
+.env
+.env.*
+
+# Dependencies & logs
+node_modules/
+*.log
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
