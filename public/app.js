@@ -106,11 +106,11 @@ function toggleTheme() {
 
 async function loadAllData() {
   const [dash, techRes, srcRes, settingsRes, logsRes] = await Promise.all([
-    api('/api/dashboard'),
-    api('/api/technologies'),
-    api('/api/sources'),
-    api('/api/settings'),
-    api('/api/scan/logs')
+    api('./api/dashboard'),
+    api('./api/technologies'),
+    api('./api/sources'),
+    api('./api/settings'),
+    api('./api/scan/logs')
   ]);
 
   state.dashboard = dash;
@@ -141,7 +141,7 @@ async function loadFindings() {
     sourceId: $('filter-source').value,
     q: $('filter-search').value.trim()
   });
-  const data = await api(`/api/findings?${params.toString()}`);
+  const data = await api(`./api/findings?${params.toString()}`);
   state.findings = data.findings || [];
   renderFindings();
 }
@@ -510,7 +510,7 @@ function startScanPolling() {
   if (state.scanPollTimer) clearInterval(state.scanPollTimer);
   const poll = async () => {
     try {
-      const { scanState } = await api('/api/scan/status');
+      const { scanState } = await api('./api/scan/status');
       updateScanProgressUi(scanState);
       if (!scanState.running) {
         clearInterval(state.scanPollTimer);
@@ -529,7 +529,7 @@ function startScanPolling() {
 
 async function triggerManualScan() {
   try {
-    const res = await api('/api/scan', { method: 'POST' });
+    const res = await api('./api/scan', { method: 'POST' });
     updateScanProgressUi(res.scanState);
     startScanPolling();
   } catch (err) {
@@ -648,7 +648,7 @@ function bindEvents() {
 
   $('ack-all-btn').addEventListener('click', async () => {
     try {
-      const res = await api('/api/findings/bulk-status', {
+      const res = await api('./api/findings/bulk-status', {
         method: 'POST',
         body: JSON.stringify({ status: 'acknowledged' })
       });
@@ -665,7 +665,7 @@ function bindEvents() {
     const card = e.target.closest('[data-finding-id]');
     if (!card) return;
     try {
-      await api(`/api/findings/${encodeURIComponent(card.dataset.findingId)}`, {
+      await api(`./api/findings/${encodeURIComponent(card.dataset.findingId)}`, {
         method: 'PATCH',
         body: JSON.stringify({ status: e.target.value })
       });
@@ -682,7 +682,7 @@ function bindEvents() {
     if (!card) return;
     const noteInput = card.querySelector('.finding-note-input');
     try {
-      await api(`/api/findings/${encodeURIComponent(card.dataset.findingId)}`, {
+      await api(`./api/findings/${encodeURIComponent(card.dataset.findingId)}`, {
         method: 'PATCH',
         body: JSON.stringify({ notes: noteInput.value })
       });
@@ -702,7 +702,7 @@ function bindEvents() {
       return;
     }
     try {
-      const res = await api('/api/technologies/bulk', {
+      const res = await api('./api/technologies/bulk', {
         method: 'POST',
         body: JSON.stringify({
           names,
@@ -733,13 +733,13 @@ function bindEvents() {
 
     try {
       if (editId) {
-        await api(`/api/technologies/${encodeURIComponent(editId)}`, {
+        await api(`./api/technologies/${encodeURIComponent(editId)}`, {
           method: 'PUT',
           body: JSON.stringify(payload)
         });
         toast('Technology updated', 'ok');
       } else {
-        await api('/api/technologies', {
+        await api('./api/technologies', {
           method: 'POST',
           body: JSON.stringify(payload)
         });
@@ -761,7 +761,7 @@ function bindEvents() {
 
     try {
       if (e.target.classList.contains('toggle-tech-btn')) {
-        await api(`/api/technologies/${encodeURIComponent(id)}`, {
+        await api(`./api/technologies/${encodeURIComponent(id)}`, {
           method: 'PUT',
           body: JSON.stringify({ enabled: !tech.enabled })
         });
@@ -770,7 +770,7 @@ function bindEvents() {
         openTechModal(tech);
       } else if (e.target.classList.contains('delete-tech-btn')) {
         if (!confirm(`Remove "${tech.name}" from your watchlist?`)) return;
-        await api(`/api/technologies/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await api(`./api/technologies/${encodeURIComponent(id)}`, { method: 'DELETE' });
         toast('Technology removed', 'ok');
         await loadAllData();
       }
@@ -810,13 +810,13 @@ function bindEvents() {
 
     try {
       if (editId) {
-        await api(`/api/sources/${encodeURIComponent(editId)}`, {
+        await api(`./api/sources/${encodeURIComponent(editId)}`, {
           method: 'PUT',
           body: JSON.stringify(payload)
         });
         toast('Source updated', 'ok');
       } else {
-        await api('/api/sources', {
+        await api('./api/sources', {
           method: 'POST',
           body: JSON.stringify(payload)
         });
@@ -841,7 +841,7 @@ function bindEvents() {
         e.target.disabled = true;
         e.target.textContent = 'Testing...';
         try {
-          const result = await api(`/api/sources/${encodeURIComponent(id)}/test`, { method: 'POST' });
+          const result = await api(`./api/sources/${encodeURIComponent(id)}/test`, { method: 'POST' });
           $('preview-modal-title').textContent = `Source Test: ${result.sourceName}`;
           const sampleHtml =
             result.samples.length === 0
@@ -868,7 +868,7 @@ function bindEvents() {
           e.target.textContent = 'Test Source';
         }
       } else if (e.target.classList.contains('toggle-source-btn')) {
-        await api(`/api/sources/${encodeURIComponent(id)}`, {
+        await api(`./api/sources/${encodeURIComponent(id)}`, {
           method: 'PUT',
           body: JSON.stringify({ enabled: !src.enabled })
         });
@@ -877,7 +877,7 @@ function bindEvents() {
         openSourceModal(src);
       } else if (e.target.classList.contains('delete-source-btn')) {
         if (!confirm(`Delete source "${src.name}"?`)) return;
-        await api(`/api/sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await api(`./api/sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
         toast('Source removed', 'ok');
         await loadAllData();
       }
@@ -889,7 +889,7 @@ function bindEvents() {
   // Settings & Email
   $('save-settings-btn').addEventListener('click', async () => {
     try {
-      await api('/api/settings', {
+      await api('./api/settings', {
         method: 'PUT',
         body: JSON.stringify(collectSettingsPayload())
       });
@@ -903,11 +903,11 @@ function bindEvents() {
   $('preview-email-btn').addEventListener('click', async () => {
     try {
       // Save any form changes first so preview reflects current dashboard URL / settings
-      await api('/api/settings', {
+      await api('./api/settings', {
         method: 'PUT',
         body: JSON.stringify(collectSettingsPayload())
       });
-      const preview = await api('/api/email/preview', { method: 'POST' });
+      const preview = await api('./api/email/preview', { method: 'POST' });
       $('preview-modal-title').textContent = 'Morning Email Digest Preview';
       $('preview-modal-body').innerHTML = `
         <div style="margin-bottom:10px;"><strong>Subject:</strong> ${escapeHtml(preview.subject)}</div>
@@ -923,11 +923,11 @@ function bindEvents() {
     btn.disabled = true;
     btn.textContent = 'Sending...';
     try {
-      await api('/api/settings', {
+      await api('./api/settings', {
         method: 'PUT',
         body: JSON.stringify(collectSettingsPayload())
       });
-      const res = await api('/api/email/test', { method: 'POST' });
+      const res = await api('./api/email/test', { method: 'POST' });
       toast(`Test email sent to ${res.recipientCount} recipient(s)`, 'ok');
     } catch (err) {
       toast(err.message, 'error');
