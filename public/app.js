@@ -93,13 +93,13 @@ function switchTab(tabName) {
 }
 
 function initTheme() {
-  const saved = localStorage.getItem('vulnwatch_theme') || 'dark';
+  const saved = localStorage.getItem('vulnwatch_theme') || 'light';
   document.documentElement.setAttribute('data-theme', saved);
 }
 
 function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme') || 'dark';
-  const next = current === 'dark' ? 'light' : 'dark';
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = current === 'light' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', next);
   localStorage.setItem('vulnwatch_theme', next);
 }
